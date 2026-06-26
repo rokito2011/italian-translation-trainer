@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Italian Translation Trainer B1–B2</title>
+  <style>
+    :root { --bg:#faf7f2; --card:#fff; --ink:#222; --muted:#666; --accent:#2f6f61; --soft:#e6f0ec; --warn:#fff0d6; --bad:#fde4e4; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width:980px; margin:0 auto; padding:28px 18px 60px; }
+    h1 { margin:0 0 6px; font-size:clamp(1.8rem,4vw,3rem); letter-spacing:-.03em; }
+    .subtitle { color:var(--muted); margin:0 0 24px; }
+    .grid { display:grid; grid-template-columns: 1.3fr .7fr; gap:18px; }
+    @media (max-width:780px){ .grid{ grid-template-columns:1fr; } }
+    .card { background:var(--card); border-radius:20px; padding:22px; box-shadow:0 10px 30px rgba(0,0,0,.06); border:1px solid rgba(0,0,0,.05); }
+    .prompt { font-size:1.25rem; line-height:1.45; padding:18px; background:var(--soft); border-radius:16px; margin:12px 0; }
+    .meta { display:flex; gap:8px; flex-wrap:wrap; color:var(--muted); font-size:.9rem; }
+    .pill { background:#f1eee8; padding:6px 10px; border-radius:999px; }
+    textarea { width:100%; min-height:130px; resize:vertical; border:1px solid #ddd; border-radius:14px; padding:14px; font:inherit; margin:14px 0 10px; }
+    button { border:0; border-radius:12px; padding:11px 14px; font-weight:700; cursor:pointer; background:var(--accent); color:white; }
+    button.secondary { background:#eee8df; color:#2b2b2b; }
+    button.ghost { background:transparent; color:var(--accent); padding:8px; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .score { font-size:2.2rem; font-weight:800; margin:8px 0; }
+    .feedback h3 { margin:18px 0 8px; }
+    .item { padding:12px; border-radius:14px; margin:8px 0; background:#f7f7f7; }
+    .item.warn { background:var(--warn); }
+    .item.bad { background:var(--bad); }
+    code { background:rgba(0,0,0,.06); padding:2px 5px; border-radius:6px; }
+    .flashcard { min-height:190px; display:flex; align-items:center; justify-content:center; text-align:center; border:2px dashed #ddd; border-radius:18px; padding:16px; margin:12px 0; font-size:1.2rem; }
+    .small { font-size:.88rem; color:var(--muted); }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .hidden { display:none; }
+    .ref { margin-top:12px; padding:12px; border-radius:14px; background:#f5f2ec; }
+    ul { padding-left:20px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Italian Translation Trainer</h1>
+  <p class="subtitle">Translate B1–B2 English prompts into Italian. Get a practical score, corrections, and flashcards from your own mistakes.</p>
+
+  <div class="grid">
+    <section class="card">
+      <div class="row">
+        <div class="meta" id="meta"></div>
+        <button class="secondary" onclick="newSentence()">↻ New sentence</button>
+      </div>
+      <div class="prompt" id="prompt"></div>
+      <textarea id="answer" placeholder="Write your Italian translation here..."></textarea>
+      <div class="actions">
+        <button onclick="checkAnswer()">Check my translation</button>
+        <button class="secondary" onclick="showReference()">Show model answer</button>
+        <button class="secondary" onclick="clearAnswer()">Clear</button>
+      </div>
+      <div id="result" class="feedback"></div>
+    </section>
+
+    <aside class="card">
+      <div class="row">
+        <h2 style="margin:0">Flashcards</h2>
+        <button class="ghost" onclick="clearFlashcards()">clear</button>
+      </div>
+      <p class="small">Cards are built from corrections and word-choice notes. They stay in this browser.</p>
+      <div class="flashcard" id="flashcard">No flashcards yet. Check a translation to create some.</div>
+      <div class="actions">
+        <button class="secondary" onclick="prevCard()">← Previous</button>
+        <button onclick="flipCard()">Flip</button>
+        <button class="secondary" onclick="nextCard()">Next →</button>
+      </div>
+      <p class="small" id="cardCount"></p>
+    </aside>
+  </div>
+</main>
+
+<script>
+const sentences = [
+  {level:'B1', register:'casual', en:'I was going to call you earlier, but my train was delayed again.', it:'Stavo per chiamarti prima, ma il mio treno ha fatto di nuovo ritardo.', focus:['stavo per + infinitive','fare ritardo','pronoun position']},
+  {level:'B1', register:'neutral', en:'Even though the apartment is small, it gets a lot of light during the day.', it:'Anche se l’appartamento è piccolo, prende molta luce durante il giorno.', focus:['anche se','word order','prendere luce']},
+  {level:'B1', register:'polite', en:'Could you let me know whether the meeting has been moved to Thursday?', it:'Potresti farmi sapere se la riunione è stata spostata a giovedì?', focus:['conditional politeness','passive voice','se/whether']},
+  {level:'B2', register:'colloquial', en:'Honestly, I thought he was exaggerating, but in the end he was right.', it:'Sinceramente pensavo che stesse esagerando, ma alla fine aveva ragione.', focus:['imperfect vs passato prossimo','stare + gerundio','avere ragione']},
+  {level:'B2', register:'formal', en:'The report highlights several risks that should not be underestimated.', it:'Il rapporto mette in evidenza diversi rischi che non dovrebbero essere sottovalutati.', focus:['mettere in evidenza','conditional passive','formal register']},
+  {level:'B2', register:'reflective', en:'If I had known how complicated it would be, I would have prepared differently.', it:'Se avessi saputo quanto sarebbe stato complicato, mi sarei preparato diversamente.', focus:['periodo ipotetico','trapassato congiuntivo','conditional perfect']},
+  {level:'B1', register:'everyday', en:'I have been trying to eat better, but I still order pizza when I am tired.', it:'Sto cercando di mangiare meglio, ma ordino ancora la pizza quando sono stanco.', focus:['sto cercando di','ancora','quando + present']},
+  {level:'B2', register:'workplace', en:'We need to clarify who is responsible before making a final decision.', it:'Dobbiamo chiarire chi è responsabile prima di prendere una decisione definitiva.', focus:['chiarire','prima di + infinitive','word choice']},
+  {level:'B2', register:'warm', en:'I appreciate your honesty, even if it was not easy for me to hear.', it:'Apprezzo la tua sincerità, anche se non è stato facile per me sentirlo.', focus:['apprezzare','anche se','sentirlo']},
+  {level:'B1', register:'travel', en:'We got lost because we got off at the wrong stop.', it:'Ci siamo persi perché siamo scesi alla fermata sbagliata.', focus:['perdersi','scendere','wrong stop']},
+  {level:'B2', register:'academic-ish', en:'This example shows how context can change the meaning of a sentence.', it:'Questo esempio mostra come il contesto possa cambiare il significato di una frase.', focus:['mostrare come','congiuntivo with possibility','meaning']},
+  {level:'B2', register:'direct', en:'It is not that I disagree; I just think we need more information.', it:'Non è che non sia d’accordo; penso solo che ci servano più informazioni.', focus:['non è che + subjunctive','essere d’accordo','servire']}
+];
+
+const commonRules = [
+  {name:'Use essere with reflexive/intransitive movement verbs', test:/\b(ho|hai|ha|abbiamo|avete|hanno)\s+(perso|sceso|andato|arrivato|partito|entrato|uscito)\b/i, suggestion:'Check auxiliary choice: many movement/reflexive verbs use <code>essere</code>, e.g. <code>siamo scesi</code>, <code>ci siamo persi</code>.'},
+  {name:'Stare + gerundio', test:/\b(stavo|stava|sto|stai|stiamo|state|stanno)\s+\w+are\b/i, suggestion:'For “was/is doing,” use the gerund: <code>stava esagerando</code>, not an infinitive.'},
+  {name:'Before doing something', test:/\bprima\s+di\s+che\b/i, suggestion:'For same-subject “before doing,” prefer <code>prima di + infinito</code>, e.g. <code>prima di prendere</code>.'},
+  {name:'Agreement with essere', test:/\b(sono|sei|è|siamo|siete)\s+\w+o\b/i, suggestion:'With <code>essere</code>, check gender/number agreement: <code>siamo scesi/scese</code>, <code>è stata spostata</code>.'},
+  {name:'Literal English “make a decision”', test:/\bfare\s+una\s+decisione\b/i, suggestion:'Use <code>prendere una decisione</code>, not usually <code>fare una decisione</code>.'},
+  {name:'Whether', test:/\bse\s+o\s+no\b/i, suggestion:'For “whether” in many neutral clauses, <code>se</code> alone is enough: <code>fammi sapere se...</code>.'},
+  {name:'Right/correct idiom', test:/\bera\s+giusto\b/i, suggestion:'For “he/she was right,” use <code>aveva ragione</code>, not usually <code>era giusto</code>.'},
+  {name:'Light in an apartment', test:/\bottiene\s+.*luce|riceve\s+.*luce/i, suggestion:'For a room/apartment, <code>prende molta luce</code> sounds more natural than a literal “receives/gets light.”'}
+];
+
+let current = null;
+let flashcards = JSON.parse(localStorage.getItem('it_flashcards') || '[]');
+let cardIndex = 0;
+let flipped = false;
+
+function normalize(s){ return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,"'").replace(/[^a-zàèéìòùç\s']/gi,' ').replace(/\s+/g,' ').trim(); }
+function tokens(s){ return normalize(s).split(' ').filter(Boolean); }
+function overlapScore(a,b){ const A = new Set(tokens(a)), B = new Set(tokens(b)); let hit=0; A.forEach(x=>{ if(B.has(x)) hit++; }); return B.size ? hit / B.size : 0; }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function newSentence(){
+  current = pick(sentences);
+  document.getElementById('prompt').textContent = current.en;
+  document.getElementById('meta').innerHTML = `<span class="pill">${current.level}</span><span class="pill">${current.register}</span><span class="pill">Focus: ${current.focus.join(', ')}</span>`;
+  document.getElementById('answer').value = '';
+  document.getElementById('result').innerHTML = '';
+}
+
+function clearAnswer(){ document.getElementById('answer').value=''; document.getElementById('result').innerHTML=''; }
+function showReference(){
+  document.getElementById('result').innerHTML += `<div class="ref"><strong>Model answer:</strong><br>${current.it}</div>`;
+}
+
+function addCard(front, back){
+  if(!flashcards.some(c => c.front === front && c.back === back)) flashcards.push({front, back});
+  localStorage.setItem('it_flashcards', JSON.stringify(flashcards));
+  updateCard();
+}
+
+function checkAnswer(){
+  const ans = document.getElementById('answer').value.trim();
+  if(!ans){ alert('Write a translation first.'); return; }
+  const similarity = overlapScore(ans, current.it);
+  const lengthPenalty = Math.abs(tokens(ans).length - tokens(current.it).length) > 8 ? .08 : 0;
+  const missing = tokens(current.it).filter(t => !new Set(tokens(ans)).has(t)).slice(0,8);
+  let score = Math.round(Math.max(35, Math.min(100, 55 + similarity*45 - lengthPenalty*100)));
+  let feedback = [];
+
+  commonRules.forEach(rule => { if(rule.test.test(ans)) feedback.push({type:'warn', title:rule.name, text:rule.suggestion}); });
+
+  current.focus.forEach(f => {
+    const checks = {
+      'stavo per + infinitive': ['stavo per', 'Use <code>stavo per + infinito</code> for “I was about to.”'],
+      'fare ritardo': ['ritardo', 'For delays, Italian often uses <code>fare ritardo</code> or <code>essere in ritardo</code>.'],
+      'anche se': ['anche se', 'Use <code>anche se</code> for “even though / even if.”'],
+      'conditional politeness': ['potresti', 'Use the conditional for polite requests: <code>Potresti...</code>'],
+      'periodo ipotetico': ['se avessi', 'For “If I had known…,” use <code>Se avessi saputo...</code>'],
+      'conditional perfect': ['sarei', 'For “would have…,” use the conditional perfect: <code>mi sarei preparato</code>.'],
+      'non è che + subjunctive': ['non e che', 'After <code>Non è che...</code>, Italian often uses the subjunctive: <code>non sia d’accordo</code>.'],
+      'prima di + infinitive': ['prima di', 'For “before making,” use <code>prima di prendere</code>.'],
+      'congiuntivo with possibility': ['possa', 'After expressions showing possibility/interpretation, the subjunctive can sound more precise: <code>possa cambiare</code>.']
+    };
+    if(checks[f] && !normalize(ans).includes(normalize(checks[f][0]))) feedback.push({type:'warn', title:'Possible missing structure', text:checks[f][1]});
+  });
+
+  if(missing.length) feedback.push({type:'bad', title:'Words or ideas to compare', text:`Your answer may be missing or replacing: ${missing.map(w=>`<code>${w}</code>`).join(' ')}. Compare with the model, but don’t memorize it mechanically.`});
+
+  const naturalPairs = [
+    ['make a decision','prendere una decisione'], ['was right','aveva ragione'], ['gets light','prende luce'], ['was moved','è stata spostata'], ['I would have prepared','mi sarei preparato'], ['we got lost','ci siamo persi'], ['get off','scendere']
+  ];
+  naturalPairs.forEach(([en,it]) => { if(current.en.toLowerCase().includes(en)) addCard(`How do you say “${en}”?`, it); });
+  feedback.forEach(f => addCard(f.title, f.text.replace(/<[^>]+>/g,'')));
+
+  const band = score >= 88 ? 'Strong' : score >= 73 ? 'Good, with some edits' : score >= 58 ? 'Understandable, but needs revision' : 'Needs rebuilding';
+  document.getElementById('result').innerHTML = `
+    <h3>Your score</h3><div class="score">${score}/100</div><p><strong>${band}</strong></p>
+    <h3>Model answer</h3><div class="ref">${current.it}</div>
+    <h3>Suggestions</h3>
+    ${feedback.length ? feedback.map(f=>`<div class="item ${f.type}"><strong>${f.title}</strong><br>${f.text}</div>`).join('') : '<div class="item">No obvious issues found. Compare rhythm, register, and idioms with the model answer.</div>'}
+    <h3>Self-check</h3>
+    <ul><li>Did you preserve the tense?</li><li>Did you use an Italian phrase instead of translating word-for-word?</li><li>Does the register match: casual, polite, formal, reflective?</li></ul>
+  `;
+}
+
+function updateCard(){
+  const el = document.getElementById('flashcard');
+  document.getElementById('cardCount').textContent = flashcards.length ? `${cardIndex+1} of ${flashcards.length}` : '';
+  if(!flashcards.length){ el.textContent = 'No flashcards yet. Check a translation to create some.'; return; }
+  cardIndex = ((cardIndex % flashcards.length) + flashcards.length) % flashcards.length;
+  el.innerHTML = flipped ? flashcards[cardIndex].back : `<strong>${flashcards[cardIndex].front}</strong>`;
+}
+function flipCard(){ flipped = !flipped; updateCard(); }
+function nextCard(){ if(!flashcards.length) return; cardIndex++; flipped=false; updateCard(); }
+function prevCard(){ if(!flashcards.length) return; cardIndex--; flipped=false; updateCard(); }
+function clearFlashcards(){ if(confirm('Clear all flashcards?')){ flashcards=[]; cardIndex=0; flipped=false; localStorage.removeItem('it_flashcards'); updateCard(); } }
+
+newSentence(); updateCard();
+</script>
+</body>
+</html>
